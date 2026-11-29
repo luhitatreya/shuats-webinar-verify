@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHUATS Certificate Verification Portal</title>
+  <style>
+    :root {
+      --primary: #14532d;
+      --primary-light: #166534;
+      --accent: #b45309;
+      --gold: #d97706;
+      --bg: #f4f6f0;
+      --card-bg: #ffffff;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --success-bg: #dcfce7;
+      --success-text: #15803d;
+      --error-bg: #fee2e2;
+      --error-text: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #eef3eb 0%, #e4ece0 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 14px;
+    }
+
+    .header-banner {
+      width: 100%;
+      max-width: 680px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 16px;
+      padding: 22px 24px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(20, 83, 45, 0.18);
+      border-bottom: 4px solid var(--gold);
+      margin-bottom: 22px;
+    }
+
+    .header-banner .uni-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      line-height: 1.35;
+    }
+
+    .header-banner .dept-name {
+      font-size: 0.85rem;
+      color: #d1fae5;
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .header-banner .portal-badge {
+      display: inline-block;
+      margin-top: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .search-box-card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+      margin-bottom: 20px;
+    }
+
+    .search-box-card h2 {
+      font-size: 1.05rem;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .search-box-card p {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .input-row input {
+      flex: 1;
+      min-width: 210px;
+      padding: 12px 14px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-row input:focus {
+      border-color: var(--primary);
+    }
+
+    .input-row button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 22px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .input-row button:hover {
+      background: var(--primary-light);
+    }
+
+    /* Modal Overlay Pop-up */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+      animation: fadeIn 0.22s ease-out;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes popUp {
+      from { transform: scale(0.92) translateY(12px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .modal-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 520px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.25);
+      animation: popUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+    }
+
+    .modal-top-bar {
+      padding: 22px 20px 18px;
+      text-align: center;
+      position: relative;
+    }
+
+    .modal-top-bar.valid {
+      background: linear-gradient(135deg, #14532d 0%, #166534 100%);
+      color: #ffffff;
+    }
+
+    .modal-top-bar.invalid {
+      background: linear-gradient(135deg, #991b1b 0%, #b91c1c 100%);
+      color: #ffffff;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .status-icon {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: bold;
+    }
+
+    .valid .status-icon {
+      background: #22c55e;
+      color: #fff;
+      box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.25);
+    }
+
+    .invalid .status-icon {
+      background: #ef4444;
+      color: #fff;
+      box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.25);
+    }
+
+    .status-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .status-subtitle {
+      font-size: 0.83rem;
+      opacity: 0.9;
+      margin-top: 4px;
+    }
+
+    .modal-body {
+      padding: 20px 22px 24px;
+      max-height: 72vh;
+      overflow-y: auto;
+    }
+
+    .recipient-highlight {
+      text-align: center;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed #e5e7eb;
+    }
+
+    .recipient-highlight .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .recipient-highlight .name {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 4px;
+    }
+
+    .role-pill {
+      display: inline-block;
+      margin-top: 8px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .detail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .detail-item {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 10px 13px;
+    }
+
+    .detail-item .d-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .detail-item .d-value {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .modal-footer-btn {
+      margin-top: 18px;
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .footer-note {
+      margin-top: auto;
+      padding-top: 18px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      max-width: 680px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-banner">
+    <div class="uni-name">Sam Higginbottom University of Agriculture, Technology and Sciences</div>
+    <div class="dept-name">Department of Agricultural Extension &amp; Communication, Naini Agricultural Institute, Prayagraj</div>
+    <div class="portal-badge">Official Certificate Verification Portal</div>
+  </div>
+
+  <div class="search-box-card">
+    <h2>Verify Webinar Certificate</h2>
+    <p>Enter the Certificate ID printed on the certificate (e.g., <strong>SHUATS-NW26-PART-0001</strong>) or scan the QR code.</p>
+    <div class="input-row">
+      <input type="text" id="certInput" placeholder="Enter Certificate ID..." />
+      <button onclick="verifyFromInput()">Verify Now</button>
+    </div>
+  </div>
+
+  <!-- Pop-up Verification Modal -->
+  <div class="modal-overlay" id="verifyModal" onclick="handleOverlayClick(event)">
+    <div class="modal-card" id="modalCard">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <div class="footer-note">
+    National Webinar on &ldquo;Role of ICT in Agricultural Development&rdquo; &bull; Held on 25 November 2026<br/>
+    Organised by Dept. of Agricultural Extension &amp; Communication, NAI, SHUATS, Prayagraj (U.P.)
+  </div>
+
+  <script>
+    const CERTIFICATES = {
+  "SHUATS-NW26-KS-0001": {
+    "id": "SHUATS-NW26-KS-0001",
+    "name": "Prof. (Dr.) Ms. Jahanara",
+    "type": "Keynote Speaker",
+    "designation": "Professor AND HEAD",
+    "org": "Department of Agricultural Extension, SHUATS , PRAYAGRAJ",
+    "title": ""
+  },
+  "SHUATS-NW26-IS-0001": {
+    "id": "SHUATS-NW26-IS-0001",
+    "name": "Prof. (Dr.) Dipak Kumar Bose",
+    "type": "Invited Speaker",
+    "designation": "Professor AND Associate Dean NAI",
+    "org": "Department of Agricultural Extension & Communication",
+    "title": ""
+  },
+  "SHUATS-NW26-IS-0002": {
+    "id": "SHUATS-NW26-IS-0002",
+    "name": "DR.LALIT SANODIYA",
+    "type": "Invited Speaker",
+    "designation": "ASSISTANT PROFESSOR",
+    "org": "Prof. Rajendra Singh (Rajju Bhaiya) University, Prayagraj",
+    "title": ""
+  },
+  "SHUATS-NW26-IS-0003": {
+    "id": "SHUATS-NW26-IS-0003",
+    "name": "Dr.Alimul Islam",
+    "type": "Invited Speaker",
+    "designation": "Agriculture Scientist (Agricultural extension) KVK",
+    "org": "Bihar Agricultural University , Sabour Bhagalpur, Bihar",
+    "title": ""
+  },
+  "SHUATS-NW26-PRS-0001": {
+    "id": "SHUATS-NW26-PRS-0001",
+    "name": "P. Ronit Kumar",
+    "type": "Presenter",
+    "designation": "",
+    "org": "",
+    "title": "Transforming agriculture through ICT : a success story of a farmer from Nayagarh Odisha"
+  },
+  "SHUATS-NW26-PRS-0002": {
+    "id": "SHUATS-NW26-PRS-0002",
+    "name": "Aanwesh Panigrahi",
+    "type": "Presenter",
+    "designation": "",
+    "org": "",
+    "title": "Mobile phone based  Agricultural advisory services"
+  },
+  "SHUATS-NW26-PRS-0003": {
+    "id": "SHUATS-NW26-PRS-0003",
+    "name": "Anurag gupta",
+    "type": "Presenter",
+    "designation": "",
+    "org": "",
+    "title": "Digital Supply Chains & Agritech Infrastructure"
+  },
+  "SHUATS-NW26-PRS-0004": {
+    "id": "SHUATS-NW26-PRS-0004",
+    "name": "Vaishnavi Kesari",
+    "type": "Presenter",
+    "designation": "",
+    "org": "",
+    "title": "Role of ICT in agricultural development :empowering farmer through digital technologies"
+  },
+  "SHUATS-NW26-PRS-0005": {
+    "id": "SHUATS-NW26-PRS-0005",
+    "name": "DR.JAYATI SINGH",
+    "type": "Presenter",
+    "designation": "",
+    "org": "",
+    "title": "Role of ICT in Agricultural Development: Information and Communication Technology for Smarter, Connected Farming"
+  },
+  "SHUATS-NW26-PART-0001": {
+    "id": "SHUATS-NW26-PART-0001",
+    "name": "Prakriti Kumari",
+    "type": "Participant",
+    "designation": "",
+    "org": "Sam Highinbottom University of Agriculture technology and science",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0002": {
+    "id": "SHUATS-NW26-PART-0002",
+    "name": "Ishita Mitra",
+    "type": "Participant",
+    "designation": "",
+    "org": "Sam Higginbottom University of Agriculture Technology and sciences",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0003": {
+    "id": "SHUATS-NW26-PART-0003",
+    "name": "Laishram Pipilika",
+    "type": "Participant",
+    "designation": "",
+    "org": "Shuats",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0004": {
+    "id": "SHUATS-NW26-PART-0004",
+    "name": "Eva Satman",
+    "type": "Participant",
+    "designation": "",
+    "org": "Naini Agriculture Institute, SHUATS",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0005": {
+    "id": "SHUATS-NW26-PART-0005",
+    "name": "Gaurav kumar",
+    "type": "Participant",
+    "designation": "",
+    "org": "Dev bhoomi uttarakhand university",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0006": {
+    "id": "SHUATS-NW26-PART-0006",
+    "name": "Sanskriti Shivhare",
+    "type": "Participant",
+    "designation": "",
+    "org": "NDUAT, Ayodhya (U.P.)",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0007": {
+    "id": "SHUATS-NW26-PART-0007",
+    "name": "Satyajeet singh",
+    "type": "Participant",
+    "designation": "",
+    "org": "Banda University of Agriculture and Technology, Banda",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0008": {
+    "id": "SHUATS-NW26-PART-0008",
+    "name": "Aman Singh",
+    "type": "Participant",
+    "designation": "",
+    "org": "SHUATS",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0009": {
+    "id": "SHUATS-NW26-PART-0009",
+    "name": "Harshita jha",
+    "type": "Participant",
+    "designation": "",
+    "org": "SHUATS",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0010": {
+    "id": "SHUATS-NW26-PART-0010",
+    "name": "Shubham Gupta",
+    "type": "Participant",
+    "designation": "",
+    "org": "Shuats university prayagraj",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0011": {
+    "id": "SHUATS-NW26-PART-0011",
+    "name": "Pratigya Mimosa Masih",
+    "type": "Participant",
+    "designation": "",
+    "org": "NAINI AGRICULTURE INSTITUTE, SHUATS",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0012": {
+    "id": "SHUATS-NW26-PART-0012",
+    "name": "Ankit Gupta",
+    "type": "Participant",
+    "designation": "",
+    "org": "Sam higginbottom university of agriculture technology and science prayagraj",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0013": {
+    "id": "SHUATS-NW26-PART-0013",
+    "name": "Geetanjali",
+    "type": "Participant",
+    "designation": "",
+    "org": "Sam Higginbottom university of agriculture technology and science prayagraj",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0014": {
+    "id": "SHUATS-NW26-PART-0014",
+    "name": "Medha Shreya",
+    "type": "Participant",
+    "designation": "",
+    "org": "Naini Agricultural Institute, Sam Higginbottom University of Agriculture, Technology and Sciences, Prayagraj,U.P.",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0015": {
+    "id": "SHUATS-NW26-PART-0015",
+    "name": "Krish Raj",
+    "type": "Participant",
+    "designation": "",
+    "org": "Maa Vindhyavasini University, Mirzapur",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0016": {
+    "id": "SHUATS-NW26-PART-0016",
+    "name": "Rajat Goswami",
+    "type": "Participant",
+    "designation": "",
+    "org": "SHUATS",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0017": {
+    "id": "SHUATS-NW26-PART-0017",
+    "name": "Ishan Singh",
+    "type": "Participant",
+    "designation": "",
+    "org": "Sam higginbottom University of Agriculture, technology and Science",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0018": {
+    "id": "SHUATS-NW26-PART-0018",
+    "name": "P. Ronit Kumar",
+    "type": "Participant",
+    "designation": "",
+    "org": "MSc Agricultural extension and communication",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0019": {
+    "id": "SHUATS-NW26-PART-0019",
+    "name": "Kumari Nainsi",
+    "type": "Participant",
+    "designation": "",
+    "org": "M.Sc. (Agri.) Extension Education",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0020": {
+    "id": "SHUATS-NW26-PART-0020",
+    "name": "Luhit Atreya",
+    "type": "Participant",
+    "designation": "",
+    "org": "Department of agricultural extension and communication",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0021": {
+    "id": "SHUATS-NW26-PART-0021",
+    "name": "Udanshi Khumukcham",
+    "type": "Participant",
+    "designation": "",
+    "org": "Extension",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0022": {
+    "id": "SHUATS-NW26-PART-0022",
+    "name": "Elangbam Bigyachandra Singh",
+    "type": "Participant",
+    "designation": "",
+    "org": "M.Sc. Agricultural extension and communication",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0023": {
+    "id": "SHUATS-NW26-PART-0023",
+    "name": "Navneet Singh",
+    "type": "Participant",
+    "designation": "",
+    "org": "Agricultural Extension and Communication",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0024": {
+    "id": "SHUATS-NW26-PART-0024",
+    "name": "Medite Nonglamin",
+    "type": "Participant",
+    "designation": "",
+    "org": "Dept. Of Extension and Communication",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0025": {
+    "id": "SHUATS-NW26-PART-0025",
+    "name": "Shivansh Gour",
+    "type": "Participant",
+    "designation": "",
+    "org": "M.Sc AGRICULTURE EXTENSION AND COMMUNICATION",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0026": {
+    "id": "SHUATS-NW26-PART-0026",
+    "name": "Aanwesh Panigrahi",
+    "type": "Participant",
+    "designation": "",
+    "org": "Agriculture Extension Education",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0027": {
+    "id": "SHUATS-NW26-PART-0027",
+    "name": "Nupayai Heigrujam",
+    "type": "Participant",
+    "designation": "",
+    "org": "Agricultural Extension Education",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0028": {
+    "id": "SHUATS-NW26-PART-0028",
+    "name": "Anurag gupta",
+    "type": "Participant",
+    "designation": "",
+    "org": "Same",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0029": {
+    "id": "SHUATS-NW26-PART-0029",
+    "name": "Vaishnavi Kesari",
+    "type": "Participant",
+    "designation": "",
+    "org": "M.sc agricultural extension and Education",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0030": {
+    "id": "SHUATS-NW26-PART-0030",
+    "name": "Thangjam Zerokson Meitei",
+    "type": "Participant",
+    "designation": "",
+    "org": "Msc Agricultural Extension Education",
+    "title": ""
+  },
+  "SHUATS-NW26-PART-0031": {
+    "id": "SHUATS-NW26-PART-0031",
+    "name": "Wahengbam Diana",
+    "type": "Participant",
+    "designation": "",
+    "org": "M.sc Agricultural Extension Education",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0001": {
+    "id": "SHUATS-NW26-ORG-0001",
+    "name": "P. Ronit Kumar",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "MSc Agricultural extension and communication",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0002": {
+    "id": "SHUATS-NW26-ORG-0002",
+    "name": "Kumari Nainsi",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "M.Sc. (Agri.) Extension Education",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0003": {
+    "id": "SHUATS-NW26-ORG-0003",
+    "name": "Luhit Atreya",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "Department of agricultural extension and communication",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0004": {
+    "id": "SHUATS-NW26-ORG-0004",
+    "name": "Udanshi Khumukcham",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "Extension",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0005": {
+    "id": "SHUATS-NW26-ORG-0005",
+    "name": "Elangbam Bigyachandra Singh",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "M.Sc. Agricultural extension and communication",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0006": {
+    "id": "SHUATS-NW26-ORG-0006",
+    "name": "Navneet Singh",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "Agricultural Extension and Communication",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0007": {
+    "id": "SHUATS-NW26-ORG-0007",
+    "name": "Medite Nonglamin",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "Dept. Of Extension and Communication",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0008": {
+    "id": "SHUATS-NW26-ORG-0008",
+    "name": "Shivansh Gour",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "M.Sc AGRICULTURE EXTENSION AND COMMUNICATION",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0009": {
+    "id": "SHUATS-NW26-ORG-0009",
+    "name": "Aanwesh Panigrahi",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "Agriculture Extension Education",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0010": {
+    "id": "SHUATS-NW26-ORG-0010",
+    "name": "Nupayai Heigrujam",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "Agricultural Extension Education",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0011": {
+    "id": "SHUATS-NW26-ORG-0011",
+    "name": "Anurag gupta",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "Same",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0012": {
+    "id": "SHUATS-NW26-ORG-0012",
+    "name": "Vaishnavi Kesari",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "M.sc agricultural extension and Education",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0013": {
+    "id": "SHUATS-NW26-ORG-0013",
+    "name": "Thangjam Zerokson Meitei",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "Msc Agricultural Extension Education",
+    "title": ""
+  },
+  "SHUATS-NW26-ORG-0014": {
+    "id": "SHUATS-NW26-ORG-0014",
+    "name": "Wahengbam Diana",
+    "type": "Organising Committee",
+    "designation": "",
+    "org": "M.sc Agricultural Extension Education",
+    "title": ""
+  }
+};
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showVerificationPopup(rawId) {
+      const cleanId = (rawId || '').trim().toUpperCase();
+      if (!cleanId) return;
+
+      const modal = document.getElementById('verifyModal');
+      const card = document.getElementById('modalCard');
+      const record = CERTIFICATES[cleanId];
+
+      if (record) {
+        let extraFields = '';
+        if (record.designation) {
+          extraFields += `
+            <div class="detail-item">
+              <div class="d-label">Designation</div>
+              <div class="d-value">${escapeHtml(record.designation)}</div>
+            </div>`;
+        }
+        if (record.org) {
+          extraFields += `
+            <div class="detail-item">
+              <div class="d-label">Organisation / Department</div>
+              <div class="d-value">${escapeHtml(record.org)}</div>
+            </div>`;
+        }
+        if (record.title) {
+          extraFields += `
+            <div class="detail-item">
+              <div class="d-label">Paper / Presentation Title</div>
+              <div class="d-value">${escapeHtml(record.title)}</div>
+            </div>`;
+        }
+
+        card.innerHTML = `
+          <div class="modal-top-bar valid">
+            <button class="close-btn" onclick="closeModal()" aria-label="Close">&times;</button>
+            <div class="status-icon">&#10003;</div>
+            <div class="status-title">Certificate Verified</div>
+            <div class="status-subtitle">Authentic Digital Record &bull; SHUATS Prayagraj</div>
+          </div>
+          <div class="modal-body">
+            <div class="recipient-highlight">
+              <div class="label">Awarded To</div>
+              <div class="name">${escapeHtml(record.name)}</div>
+              <div class="role-pill">${escapeHtml(record.type)}</div>
+            </div>
+            <div class="detail-list">
+              <div class="detail-item">
+                <div class="d-label">Certificate ID</div>
+                <div class="d-value">${escapeHtml(record.id)}</div>
+              </div>
+              ${extraFields}
+              <div class="detail-item">
+                <div class="d-label">Event</div>
+                <div class="d-value">National Webinar on &ldquo;Role of ICT in Agricultural Development&rdquo;</div>
+              </div>
+              <div class="detail-item">
+                <div class="d-label">Date &amp; Organiser</div>
+                <div class="d-value">25 November 2026 &bull; Dept. of Agricultural Extension &amp; Communication, NAI, SHUATS, Prayagraj</div>
+              </div>
+            </div>
+            <button class="modal-footer-btn" onclick="closeModal()">Done</button>
+          </div>
+        `;
+      } else {
+        card.innerHTML = `
+          <div class="modal-top-bar invalid">
+            <button class="close-btn" onclick="closeModal()" aria-label="Close">&times;</button>
+            <div class="status-icon">&#10005;</div>
+            <div class="status-title">Record Not Found</div>
+            <div class="status-subtitle">Invalid or Unregistered Certificate ID</div>
+          </div>
+          <div class="modal-body">
+            <div class="detail-list">
+              <div class="detail-item">
+                <div class="d-label">Searched ID</div>
+                <div class="d-value">${escapeHtml(cleanId)}</div>
+              </div>
+              <div class="detail-item">
+                <div class="d-label">Status</div>
+                <div class="d-value">No matching certificate record was found in the official SHUATS Webinar database. Please check the Certificate ID and try again.</div>
+              </div>
+            </div>
+            <button class="modal-footer-btn" onclick="closeModal()">Close</button>
+          </div>
+        `;
+      }
+
+      modal.classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('verifyModal').classList.remove('active');
+    }
+
+    function handleOverlayClick(e) {
+      if (e.target.id === 'verifyModal') {
+        closeModal();
+      }
+    }
+
+    function verifyFromInput() {
+      const val = document.getElementById('certInput').value;
+      if (val.trim()) {
+        showVerificationPopup(val);
+      }
+    }
+
+    document.getElementById('certInput').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') verifyFromInput();
+    });
+
+    // Auto-open verification popup when scanned via QR code (?id=...)
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const certId = params.get('id');
+      if (certId) {
+        document.getElementById('certInput').value = certId;
+        showVerificationPopup(certId);
+      }
+    });
+  </script>
+</body>
+</html>
